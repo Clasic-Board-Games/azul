@@ -1,0 +1,18 @@
+{
+  "name": "tessera",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tessera: an online tile-drafting game for family play, with 3D tables and four bot levels",
+  "workspaces": ["packages/rules", "packages/server", "packages/launcher-mock", "packages/client"],
+  "scripts": {
+    "build": "npm run build -w @tessera/rules && npm run build -w @tessera/server && npm run build -w @tessera/launcher-mock && npm run build -w @tessera/client",
+    "test": "npm test -w @tessera/rules && npm test -w @tessera/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run build -w @tessera/rules && concurrently -n launcher,server,client -c blue,green,magenta \"npm run dev -w @tessera/launcher-mock\" \"npm run dev -w @tessera/server\" \"npm run dev -w @tessera/client\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=20" }
+}
