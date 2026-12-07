@@ -184,7 +184,6 @@ body.playing header { display: none; }
 @keyframes tpopr { 0% { opacity: 0 } 10% { opacity: 1 } 85% { opacity: 1 } 100% { opacity: 0 } }
 .railbtns .row2 { display: flex; gap: 6px; }
 .railbtns .row2 button { flex: 1; padding: 0 6px; }
-#micBtn.on { background: #2e9b5b; color: #fff; border-color: #2e9b5b; }
 
 #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .topbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px 0; }
