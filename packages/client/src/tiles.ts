@@ -23,3 +23,21 @@ export function tileBtn(c: number, data: string, label: string, extra = '', styl
 }
 export const slot = (extra = '') => `<span class="tile slot ${extra}"></span>`;
 export const ghost = (c: number) => `<span class="tile ${cls(c)} ghost">${svg(c)}</span>`;
+
+/**
+ * Tile sets from the launcher Locker (cosmetics.ts). The viewer sees every tile in their own set. Each set keeps
+ * five clearly different glazes (and the symbols), so the colours still mean the same thing.
+ */
+const TILE_SETS: Record<string, { round: boolean; g: [string, string, string][] }> = {
+  seaglass: { round: true, g: [['#bae6fd', '#38bdf8', '#0369a1'], ['#fef3c7', '#fcd34d', '#b45309'], ['#fecaca', '#f87171', '#b91c1c'], ['#94a3b8', '#475569', '#1e293b'], ['#ffffff', '#e0f2f1', '#99c2bd']] },
+  terracotta: { round: false, g: [['#7aa6c2', '#3b6e8f', '#20435a'], ['#f3c98b', '#e0a458', '#9a6324'], ['#f0915f', '#c2410c', '#7c2d12'], ['#6b4b36', '#3f2a1d', '#1c120b'], ['#fbf1e4', '#f0dcc3', '#c9ad8a']] },
+  gem: { round: true, g: [['#93c5fd', '#2563eb', '#1e3a8a'], ['#fde68a', '#ca8a04', '#713f12'], ['#fda4af', '#dc2626', '#7f1d1d'], ['#6d28d9', '#3b0764', '#1e0536'], ['#ecfdf5', '#a7f3d0', '#34d399']] },
+};
+export function applyTileSet(key: string | null) {
+  let st = document.getElementById('tsLook') as HTMLStyleElement | null;
+  const set = key ? TILE_SETS[key] : undefined;
+  if (!set) { st?.remove(); return; }
+  if (!st) { st = document.createElement('style'); st.id = 'tsLook'; document.head.appendChild(st); }
+  st.textContent = set.g.map(([a, b, c], i) => `.tile.g${i} { --g: linear-gradient(145deg,${a},${b} 55%,${c}); --side: ${c}; }`).join('\n')
+    + (set.round ? '\n.tile:not(.slot) { border-radius: 50%; }' : '');
+}

@@ -8,6 +8,8 @@ import { enterProfile, initProfile, leaveProfile } from './profile.js';
 import { initRanks, renderRanks } from './ranks.js';
 import { initSetup, renderPresets } from './setup.js';
 import { app, layout } from './state.js';
+import { gameLook, onLooksChange, wantLooks } from './cosmetics.js';
+import { applyTileSet } from './tiles.js';
 import { initTable, tryResume } from './table.js';
 import { $, $$ } from './ui.js';
 import { av } from './launcher-av.js';
@@ -56,6 +58,8 @@ async function signIn(): Promise<Me> {
 async function boot() {
   applyDisplay();
   app.me = await signIn();
+  // Tile set picked in the launcher Locker.
+  if (app.me) { wantLooks([app.me.id]); onLooksChange(() => applyTileSet(gameLook(app.me?.id)?.key ?? null)); }
   try { app.settings = await loadSettings(); } catch { app.offline = true; }
   av.useAccount(app.settings.shared);
   applyDisplay();
