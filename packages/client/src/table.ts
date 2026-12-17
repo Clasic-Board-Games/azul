@@ -10,6 +10,7 @@ import { $, $$, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { onLooksChange, shade, styleTag, theme, wantLooks } from './cosmetics.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -111,10 +112,21 @@ function renderMic() { dock?.render(); }
 
 /* ------------------------------------------------------------------ render */
 
+// The host's table theme from the launcher Locker colours the felt and its rim.
+function applyTheme() {
+  if (!T) return;
+  const host = T.seats.find(s => s.host && !s.bot)?.id;
+  wantLooks([host]);
+  const t = theme(host);
+  styleTag('tableTheme', t && `.felt { background: radial-gradient(circle at 50% 45%, ${shade(t.table, 0.18)}, ${t.table} 70%, ${shade(t.table, -0.3)}); box-shadow: inset 0 0 0 6px ${t.rim}, inset 0 0 0 9px ${t.accent}55, 0 14px 0 ${shade(t.rim, -0.45)}, 0 24px 40px rgba(0,0,0,.35); }`);
+}
+onLooksChange(() => applyTheme());
+
 function render() {
   if (!T) return renderEmpty();
   $('#empty').hidden = true;
   renderWaiting();
+  applyTheme();
   const v = V();
   $('#game').classList.toggle('idle', !v);
   void syncVoice();
