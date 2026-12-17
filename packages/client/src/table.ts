@@ -10,6 +10,7 @@ import { $, $$, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { turnAlerts } from './launcher-turn.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -71,6 +72,7 @@ export async function enter(r: Room) {
 }
 
 export async function leave(goLobby = true) {
+  turnAlerts.report(null);
   const r = room;
   room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
@@ -87,6 +89,7 @@ export async function tryResume() {
 }
 
 function renderEmpty() {
+  turnAlerts.report(null);
   $('#empty').hidden = false; $('#waiting').hidden = true; $('#game').classList.add('idle');
   document.body.classList.remove('talk');
 }
@@ -175,6 +178,7 @@ function renderTop(v: GameView) {
   else txt = `${cur.name}'s turn`;
   $('#turnTxt').textContent = txt;
   $('#turnTxt').classList.toggle('go', myDraft() || myWall());
+  turnAlerts.report(playing() && v.phase.k === 'draft' && cur ? { key: `${v.round}:${v.cur}`, isMe: myDraft(), name: cur.name } : null);
   $('#roundTxt').textContent = `Round ${v.round} · ${v.players.length} players · ${v.kilns.length} kilns${v.rules.wall === 'free' ? ' · free mosaic' : ''}${T?.ladder ? ' · ranked' : ''}`;
   const hint = $<HTMLButtonElement>('#hintBtn');
   hint.hidden = !!T?.ladder || !!T?.spectator;
