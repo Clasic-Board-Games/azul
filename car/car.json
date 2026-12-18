@@ -1,0 +1,11 @@
+{
+  "id": "tessera",
+  "name": "Tessera",
+  "blurb": "Draft glazed tiles from the kilns and set the most beautiful mosaic.",
+  "color": "#2f6bff",
+  "icon": "icon.svg",
+  "minPlayers": 2,
+  "maxPlayers": 4,
+  "bots": true,
+  "minutes": 30
+}
