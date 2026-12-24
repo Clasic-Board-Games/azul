@@ -1,5 +1,5 @@
 import type { Room } from 'colyseus.js';
-import { BOT_BLURB, MAX_PLAYERS, MIN_PLAYERS, MODE_LABEL, titleFor, type BotLevel } from '@tessera/rules';
+import { BOT_BLURB, MAX_PLAYERS, MIN_PLAYERS, MODE_LABEL, type BotLevel } from '@tessera/rules';
 import { loadStats } from './launcher.js';
 import { net, type ChatLine, type RoomListing } from './net.js';
 import { enter, inTable } from './table.js';
@@ -84,7 +84,7 @@ export async function renderRatings() {
   try {
     const st = await loadStats();
     const chip = (label: string, l: { rating: number; wins: number; losses: number } | null | undefined) =>
-      `<div class="rkchip"><span>${label}</span><b>${l ? l.rating : '–'}</b><small>${l ? `${titleFor(l.rating)} · ${l.wins} W · ${l.losses} L` : 'No ranked games'}</small></div>`;
+      `<div class="rkchip"><span>${label}</span><b>${l ? l.rating : '–'}</b><small>${l ? `${l.wins} W · ${l.losses} L` : 'No ranked games'}</small></div>`;
     box.innerHTML = chip('Tessera', st.ladders.classic) + chip('Family overall', st.overall);
   } catch { box.innerHTML = '<p class="note" style="margin:0">Your ratings could not be loaded from the launcher.</p>'; }
 }
