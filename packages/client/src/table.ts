@@ -12,6 +12,7 @@ import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
 import { turnAlerts } from './launcher-turn.js';
 import { onLooksChange, shade, styleTag, theme, wantLooks } from './cosmetics.js';
+import { rankDelta, rankTag } from './rank-badge.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -257,7 +258,7 @@ function renderOpps(v: GameView) {
     const pts = roundPoints(v, i);
     const sub = cur ? 'thinking…' : `${p.bot ? `${BOT_LEVELS[p.level]} bot` : 'Family'}${p.floor.length ? ` · floor ${p.floor.length}` : ''}`;
     return `<button class="opp${cur ? ' cur' : ''}${ui.peek === i ? ' on' : ''}" data-peek="${i}" aria-label="See ${esc(p.name)}'s board">
-      <span class="hd"><span class="avt" style="background:${cols[i]}">${esc(initials(p.name))}</span><span class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></span><b class="sc">${p.score}</b></span>
+      <span class="hd"><span class="avt" style="background:${cols[i]}">${esc(initials(p.name))}</span><span class="nm"><b>${rankTag(p.bot ? null : p.id)}${esc(p.name)}</b><small>${esc(sub)}</small></span><b class="sc">${p.score}</b></span>
       <span class="mini">${miniBoard(p, v.rules, tilingFor(v, i))}${pts ? `<span class="pop ${pts < 0 ? 'neg' : ''}" style="${at(anim.tileAt, 5 * ROW_MS, 2200) ?? ''}">${pts > 0 ? '+' : ''}${pts}</span>` : ''}</span></button>`;
   }).join('');
   put('#opps', html);
@@ -308,7 +309,7 @@ function renderMe(v: GameView) {
   }).join('');
   const avCur = v.phase.k === 'draft' && v.cur === seat && playing();
   put('#me', `<div class="mehd"><span class="avt${avCur ? ' cur' : ''}" style="background:${cols[seat]}">${esc(initials(p.name))}</span>
-      <span class="nm"><b>${esc(seat === me ? 'You' : p.name)}</b><small>${peeking ? `${p.bot ? BOT_LEVELS[p.level] + ' bot' : 'Family'}` : v.first === seat && !v.crownInCenter && v.phase.k === 'draft' ? 'You hold the crown' : 'Your palace'}</small></span>
+      <span class="nm"><b>${rankTag(p.bot ? null : p.id)}${esc(seat === me ? 'You' : p.name)}</b><small>${peeking ? `${p.bot ? BOT_LEVELS[p.level] + ' bot' : 'Family'}` : v.first === seat && !v.crownInCenter && v.phase.k === 'draft' ? 'You hold the crown' : 'Your palace'}</small></span>
       <span class="pt"><b>${p.score}</b><small>points</small></span></div>
     ${peeking ? `<button class="peek" data-peek="${ui.peek}">Looking at ${esc(p.name)}'s board. Tap to go back to yours</button>` : ''}
     <div class="board"><div class="racks">${racks}</div><div class="arrows">${'<span>›</span>'.repeat(5)}</div><div class="wall">${wall}</div></div>
@@ -360,14 +361,14 @@ function renderWaiting() {
   const invited = bridge.invited(t.roomId, t.seats.map(s => s.id)).filter(i => i.status !== 'declined').length;
   const host = t.seats[t.you ?? -1]?.host;
   $('#wTitle').textContent = `${t.settings.name}: waiting for players`;
-  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name)}${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
+  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name) + rankTag(s.id)}${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
     bridge.invitedHtml(t.roomId, t.seats.map(s => s.id)) +
     Array.from({ length: Math.max(0, t.settings.players - t.seats.length - invited) }, () => '<div class="seatrow note">Empty seat: a bot fills it at the start</div>').join(''));
   $('#wRules').innerHTML = t.summary.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('');
   $('#wHost').hidden = !host;
   put('#wInvite', t.spectator ? '' : bridge.inviteButtonHtml('Invite friends'));
   $('#wNote').textContent = host ? 'Family members can join from the lobby. Start now and bots fill the empty seats.' : t.spectator ? 'You will watch once the host starts.' : 'Waiting for the host to start the game.';
-  $('#wRank').textContent = t.ladder ? 'Ranked. Ratings move when two or more people play.' : 'Casual game: ratings do not change.';
+  $('#wRank').textContent = t.ladder ? 'Ranked. Ranks move when two or more people play.' : 'Casual game: ranks do not change.';
 }
 
 /* ------------------------------------------------------------------ results */
@@ -380,14 +381,14 @@ function showResult(update = false) {
   const cols = colors();
   const order = [...v.final].sort((a, b) => a.place - b.place);
   const mine = order.find(f => f.seat === T!.you);
-  const delta = (seat: number) => { const pid = result.seats.find((s: any) => s.seat === seat)?.playerId; const r = ratings?.ratings?.find((x: any) => x.playerId === pid); return r ? r.after - r.before : null; };
+  const delta = (seat: number) => { const pid = result.seats.find((s: any) => s.seat === seat)?.playerId; const r = ratings?.ratings?.find((x: any) => x.playerId === pid); return rankDelta(r); };
   const ord = ['', '1st', '2nd', '3rd', '4th'];
   const title = T.spectator ? `${esc(v.players[order[0].seat].name)} wins` : mine?.place === 1 ? 'You win!' : `You finished ${ord[mine?.place ?? 0] ?? ''}`;
-  const note = T.spectator ? 'You watched as a spectator, so your record does not change.' : result.ranked ? (!ratings ? 'Sending the result to your launcher…' : ratings.ratings?.length ? 'Ratings updated by your launcher.' : (result.seats.filter((x: any) => !x.bot).length < 2 ? 'Saved as a win or loss. Ratings only move when two or more people play.' : 'Saved by your launcher.')) : 'Casual game: wins and losses count, ratings do not change.';
-  const head = `<tr><th>Player</th><th class="num">Mosaic</th><th class="num">Rows</th><th class="num">Cols</th><th class="num">Sets</th><th class="num">Total</th>${result.ranked ? '<th class="num">Rating</th>' : ''}</tr>`;
+  const note = T.spectator ? 'You watched as a spectator, so your record does not change.' : result.ranked ? (!ratings ? 'Sending the result to your launcher…' : ratings.ratings?.length ? 'Ranks updated by your launcher.' : (result.seats.filter((x: any) => !x.bot).length < 2 ? 'Saved as a win or loss. Ranks only move when two or more people play.' : 'Saved by your launcher.')) : 'Casual game: wins and losses count, ranks do not change.';
+  const head = `<tr><th>Player</th><th class="num">Mosaic</th><th class="num">Rows</th><th class="num">Cols</th><th class="num">Sets</th><th class="num">Total</th>${result.ranked ? '<th class="num">Rank</th>' : ''}</tr>`;
   const rows = order.map(f => {
     const p = v.players[f.seat], d = delta(f.seat);
-    return `<tr class="${f.seat === T!.you ? 'me' : ''}"><td><span class="sw" style="background:${cols[f.seat]}"></span>${f.place}. ${esc(f.seat === T!.you ? 'You' : p.name)}${p.bot ? ' <span class="note">bot</span>' : ''}</td><td class="num">${f.wallPoints}</td><td class="num">${f.rows} <small>+${f.rows * 2}</small></td><td class="num">${f.cols} <small>+${f.cols * 7}</small></td><td class="num">${f.sets} <small>+${f.sets * 10}</small></td><td class="num"><b>${f.total}</b></td>${result.ranked ? `<td class="num ${d === null ? '' : d >= 0 ? 'pos' : 'neg'}">${d === null ? '' : (d >= 0 ? '+' : '') + d}</td>` : ''}</tr>`;
+    return `<tr class="${f.seat === T!.you ? 'me' : ''}"><td><span class="sw" style="background:${cols[f.seat]}"></span>${f.place}. ${rankTag(p.bot ? null : p.id)}${esc(f.seat === T!.you ? 'You' : p.name)}${p.bot ? ' <span class="note">bot</span>' : ''}</td><td class="num">${f.wallPoints}</td><td class="num">${f.rows} <small>+${f.rows * 2}</small></td><td class="num">${f.cols} <small>+${f.cols * 7}</small></td><td class="num">${f.sets} <small>+${f.sets * 10}</small></td><td class="num"><b>${f.total}</b></td>${result.ranked ? `<td class="num ${d === null ? '' : d >= 0 ? 'pos' : 'neg'}">${d === null ? '' : (d >= 0 ? '+' : '') + d}</td>` : ''}</tr>`;
   }).join('');
   const host = T.seats[T.you ?? -1]?.host;
   void ask(title, `<p>${esc((v.phase as any).reason ?? result.endReason)} after ${v.round} rounds.</p><div class="scroll"><table class="res">${head}${rows}</table></div><p class="note">${note}</p>
